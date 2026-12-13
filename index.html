@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cockpit de préparation MSFS 2024</title>
+<meta name="claude:search" content="Application de préparation de vol pour Microsoft Flight Simulator 2024. Elle regroupe vent de travers, triangle des vents (cap et vitesse sol), descente, approche ILS, carburant avec heure d’arrivée, vitesse vraie, conversions (QNH, kg/lb, ft/m) et checklist, avec une horloge UTC. Ressemble à un E6B numérique.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<style>
+:root{--bg:#e9eef2;--panel:#f8fafb;--ink:#14232e;--mute:#5a6c78;--line:#c6d2da;--accent:#a35f00;--abg:#fbeacd;--ok:#16794c;--warn:#a35f00;--bad:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1b25;--panel:#172733;--ink:#e6eef3;--mute:#8da2b0;--line:#2a3f4e;--accent:#f2a93b;--abg:#3a2d14;--ok:#5fd39a;--warn:#f2a93b;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1b25;--panel:#172733;--ink:#e6eef3;--mute:#8da2b0;--line:#2a3f4e;--accent:#f2a93b;--abg:#3a2d14;--ok:#5fd39a;--warn:#f2a93b;--bad:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:8px 0 16px;border-bottom:1px solid var(--line);margin-bottom:20px}
+h1{font:600 28px/1.1 "Barlow Semi Condensed",sans-serif;margin:0}
+.clock{display:flex;gap:22px}
+.clock div{font-size:13px;color:var(--mute)}
+.clock b{display:block;font:600 24px/1.1 "Barlow Semi Condensed",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.app{display:grid;grid-template-columns:190px 1fr;gap:28px;align-items:start}
+nav{display:flex;flex-direction:column;gap:2px;position:sticky;top:16px}
+nav button{font:600 17px "Barlow Semi Condensed",sans-serif;text-align:left;color:var(--mute);background:none;border:0;border-left:3px solid var(--line);padding:9px 14px;cursor:pointer}
+nav button[aria-selected="true"]{color:var(--ink);border-left-color:var(--accent);background:var(--panel)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{display:none}section.on{display:block}
+h2{font:600 24px/1.2 "Barlow Semi Condensed",sans-serif;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.in{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.in.one{grid-template-columns:1fr}
+label{font-size:14px;color:var(--mute)}
+input[type=number]{width:100%;margin-top:3px;padding:9px 10px;font:500 18px Barlow,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.out{display:grid;gap:10px;align-content:start}
+.r{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.r.main{border-color:var(--accent);background:var(--abg)}
+.r b{display:block;font:600 32px/1.1 "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.r span{font-size:14px;color:var(--mute)}
+.note{margin:14px 0 0;color:var(--mute);font-size:15px}
+.note.ok{color:var(--ok)}.note.warn{color:var(--warn)}.note.bad{color:var(--bad)}
+.ck{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px}
+.ck h3{font:600 18px "Barlow Semi Condensed",sans-serif;margin:0 0 6px;display:flex;justify-content:space-between}
+.ck h3 span{color:var(--mute);font-weight:500}
+.ck label{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;padding:4px 0;cursor:pointer}
+.ck input{width:18px;height:18px;accent-color:var(--accent)}
+.ck input:checked+i{color:var(--mute);text-decoration:line-through;font-style:normal}
+.ck i{font-style:normal}
+.reset{font:500 15px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+footer{margin-top:28px;font-size:13px;color:var(--mute)}
+@media (max-width:720px){
+.app{grid-template-columns:1fr;gap:16px}
+nav{flex-direction:row;overflow-x:auto;position:static;border-bottom:1px solid var(--line)}
+nav button{border-left:0;border-bottom:3px solid transparent;white-space:nowrap}
+nav button[aria-selected="true"]{border-bottom-color:var(--accent);background:none}
+.cols{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Cockpit de préparation MSFS 2024</h1>
+  <div class="clock"><div><b id="utc">--:--:--</b>UTC</div><div><b id="loc">--:--</b>Heure locale</div></div>
+</header>
+<div class="app">
+  <nav role="tablist" id="nav"></nav>
+  <main id="main"></main>
+</div>
+<footer>Outil d’aide pour la simulation uniquement, à ne jamais utiliser pour un vol réel.</footer>
+</div>
+<script>
+const R=Math.PI/180,$=s=>document.querySelector(s);
+const N=(x,d=0)=>isFinite(x)?x.toFixed(d):"–";
+const hm=m=>{let h=Math.floor(m/60),n=Math.round(m%60);if(n==60){h++;n=0}return h+" h "+String(n).padStart(2,"0")};
+const T=[
+{id:"vent",name:"Vent de travers",d:"Composantes du vent pour ta piste.",
+ f:[["rwy","Cap de la piste (°)",270],["wd","Direction du vent (°)",310],["ws","Vent moyen (kt)",18],["wg","Rafales (kt)",26]],
+ o:["Vent de travers","Vent de face","Travers en rafales"],
+ c:s=>{const a=(s.wd-s.rwy)*R,cr=s.ws*Math.sin(a),h=s.ws*Math.cos(a),g=Math.max(s.wg,s.ws)*Math.sin(a),m=Math.max(Math.abs(cr),Math.abs(g));
+  return{o:[[N(Math.abs(cr))+" kt",Math.abs(cr)<.5?"Vent de travers (nul)":"Travers venant de "+(cr>0?"la droite":"la gauche")],[N(Math.abs(h))+" kt",h>=0?"Vent de face":"Vent arrière"],[N(Math.abs(g))+" kt"]],
+  n:h<-5?["bad","Vent arrière important : cherche la piste opposée."]:m>=25?["bad","Travers très fort : choisis une autre piste ou un autre aéroport."]:m>=15?["warn","Travers soutenu : prévois une approche en crabe et de la marge."]:["ok","Conditions confortables pour cette piste."]}}},
+{id:"derive",name:"Triangle des vents",d:"Cap à afficher et vitesse sol réelle.",
+ f:[["crs","Route à suivre (°)",90],["tas","Vitesse vraie (kt)",250],["wd","Direction du vent (°)",200],["ws","Vent (kt)",40]],
+ o:["Cap à tenir","Vitesse sol","Angle de correction"],
+ c:s=>{const a=(s.wd-s.crs)*R,x=s.tas>0?s.ws*Math.sin(a)/s.tas:2;if(Math.abs(x)>1)return{o:[["–"],["–"],["–"]],n:["bad","Vent trop fort pour tenir cette route avec cette vitesse."]};
+  const w=Math.asin(x)/R,gs=s.tas*Math.cos(w*R)-s.ws*Math.cos(a),h=((s.crs+w)%360+360)%360;
+  return{o:[[N(h)+"°"],[N(gs)+" kt"],[(w>0?"+":"")+N(w,1)+"°",w>.05?"Correction à droite":w<-.05?"Correction à gauche":"Aucune correction"]]}},
+ t:"Affiche le cap obtenu sur ton HDG pour que l’avion suive la route voulue."},
+{id:"descente",name:"Descente",d:"Où commencer à descendre.",
+ f:[["a0","Altitude actuelle (ft)",35000],["a1","Altitude cible (ft)",3000],["gs","Vitesse sol (kt)",450],["ang","Pente (°)",3]],
+ o:["Début de descente avant la cible (NM)","Taux de descente (ft/min)","Durée de la descente"],
+ c:s=>{const d=s.a0-s.a1,t=Math.tan(s.ang*R),k=d>0&&t>0?d/(t*6076.12):0;return{o:[[N(k,1)],[N(s.gs*101.27*t)],[s.gs>0&&k>0?hm(k/s.gs*60):"–"]]}},
+ t:"Repère à 3° : 3 NM par tranche de 1 000 ft à perdre, et vitesse sol × 5 pour le taux de descente."},
+{id:"approche",name:"Approche ILS",d:"Taux de descente et corrections en finale.",
+ f:[["gs","Vitesse sol en finale (kt)",130],["ang","Pente (°)",3],["hat","Hauteur au-dessus du seuil (ft)",1500],["off","Écart latéral (NM)",.5],["df","Distance du repère (NM)",10]],
+ o:["Taux de descente sur l’ILS (ft/min)","Distance du seuil à cette hauteur (NM)","Correction de cap pour revenir sur l’axe"],
+ c:s=>{const t=Math.tan(s.ang*R),c=s.df>0?s.off/s.df*60:NaN;return{o:[[N(s.gs*101.27*t)],[t>0?N(s.hat/(t*6076.12),1):"–"],[isFinite(c)?N(c,1)+"° (×2 = "+N(c*2,1)+"°)":"–"]]}},
+ t:"Règle du 1 pour 60 : 1 NM d’écart à 60 NM du repère demande 1° de correction. Pour rejoindre l’axe, prends le double puis reviens à ton cap."},
+{id:"carburant",name:"Carburant",d:"Quantité à embarquer et heure d’arrivée.",
+ f:[["dist","Distance (NM)",520],["gs","Vitesse sol (kt)",140],["burn","Consommation (par heure)",38],["taxi","Roulage (même unité)",4],["res","Réserve (min)",45],["dep","Départ UTC (hhmm)",1200]],
+ o:["Carburant total à embarquer","Temps de vol","Étape","Réserve","Arrivée estimée UTC"],
+ c:s=>{const m=s.gs>0?s.dist/s.gs*60:0,tr=s.burn*m/60,rs=s.burn*s.res/60,e=(Math.floor(s.dep/100)*60+s.dep%100+m)%1440;
+  return{o:[[N(tr+rs+s.taxi,1)],[s.gs>0?hm(m):"–"],[N(tr,1)],[N(rs,1)],[s.gs>0?String(Math.floor(e/60)).padStart(2,"0")+":"+String(Math.round(e%60)%60).padStart(2,"0"):"–"]]}},
+ t:"Utilise la même unité partout (kg, lb, gal ou L). Ajoute une marge si le vent de face est fort."},
+{id:"vitesse",name:"Vitesse vraie",d:"TAS, Mach et altitude densité.",
+ f:[["ias","Vitesse indiquée (kt)",250],["pa","Altitude pression (ft)",10000],["oat","Température extérieure (°C)",-5]],
+ o:["Vitesse vraie (kt)","Mach","Altitude densité (ft)","Écart à l’ISA (°C)"],
+ c:s=>{const dl=Math.pow(Math.max(0,1-6.8756e-6*s.pa),5.2559),th=(s.oat+273.15)/288.15,tas=s.ias/Math.sqrt(dl/th),isa=15-1.98*s.pa/1000;
+  return{o:[[N(tas)],[N(tas/(661.47*Math.sqrt(th)),2)],[N(s.pa+118.8*(s.oat-isa))],[(s.oat-isa>0?"+":"")+N(s.oat-isa,1)]]}},
+ t:"La vitesse indiquée est assimilée à la vitesse conventionnelle, ce qui suffit pour préparer un vol."}
+];
+const P=[["QNH (hPa)","QNH (inHg)",1013,29.91,x=>x/33.8639,x=>x*33.8639,2,0],["Masse (kg)","Masse (lb)",100,220.5,x=>x*2.20462,x=>x/2.20462,1,1],["Altitude (ft)","Altitude (m)",5000,1524,x=>x*.3048,x=>x/.3048,0,0],["Distance (NM)","Distance (km)",100,185.2,x=>x*1.852,x=>x/1.852,1,1],["Température (°C)","Température (°F)",15,59,x=>x*9/5+32,x=>(x-32)*5/9,1,1],["Vitesse (kt)","Vitesse (km/h)",250,463,x=>x*1.852,x=>x/1.852,0,0]];
+const CK=[["Avant démarrage",["Plan de vol et météo vérifiés","Carburant et masse contrôlés","Batterie et avionique allumées","Altimètre calé sur le QNH","Commandes libres et correctes"]],["Avant décollage",["Volets en configuration décollage","Compensateur réglé","Transpondeur sur ALT","Lumières allumées","Briefing de décollage fait"]],["Croisière",["Puissance et mélange réglés","Cap et altitude affichés","Carburant surveillé","Calage 1013 au niveau de transition"]],["Approche et atterrissage",["ATIS écouté et QNH calé","Briefing d’approche fait","Vitesse et configuration prévues","Train sorti et volets en finale","Check-list d’atterrissage terminée"]]];
+const ids=[...T.map(t=>t.id),"conversions","checklist"],names=[...T.map(t=>t.name),"Conversions","Checklist"];
+let S={};try{S=JSON.parse(localStorage.getItem("msfs24")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("msfs24",JSON.stringify(S))}catch(e){}};
+const main=$("#main"),nav=$("#nav");
+const head=(i,d)=>`<h2>${names[i]}</h2><p class="sub">${d}</p>`;
+
+T.forEach((t,i)=>{
+  const sec=document.createElement("section");sec.id=t.id;
+  sec.innerHTML=head(i,t.d)+`<div class="cols"><div class="in">${t.f.map(([k,l,d])=>`<label>${l}<input type="number" step="any" data-k="${t.id}.${k}" value="${S[t.id+"."+k]??d}"></label>`).join("")}</div><div class="out">${t.o.map((l,j)=>`<div class="r${j?"":" main"}"><b></b><span>${l}</span></div>`).join("")}</div></div><p class="note"></p>`;
+  main.append(sec);
+  const run=()=>{const s={};t.f.forEach(([k])=>s[k]=parseFloat($(`[data-k="${t.id}.${k}"]`).value)||0);
+    const r=t.c(s);sec.querySelectorAll(".r").forEach((e,j)=>{e.firstChild.textContent=r.o[j][0];e.lastChild.textContent=r.o[j][1]||t.o[j]});
+    const n=r.n||["",t.t||""],p=sec.querySelector(".note");p.className="note "+n[0];p.textContent=n[1]};
+  sec.addEventListener("input",e=>{S[e.target.dataset.k]=e.target.value;save();run()});run();
+});
+
+const cv=document.createElement("section");cv.id="conversions";
+cv.innerHTML=head(T.length,"Modifie un champ, l’autre se met à jour.")+`<div class="in">${P.map((p,i)=>`<label>${p[0]}<input type="number" step="any" id="c${i}a" value="${p[2]}"></label><label>${p[1]}<input type="number" step="any" id="c${i}b" value="${p[3]}"></label>`).join("")}</div>`;
+main.append(cv);
+P.forEach((p,i)=>{const a=$("#c"+i+"a"),b=$("#c"+i+"b");
+  a.oninput=()=>{const n=parseFloat(a.value);b.value=isNaN(n)?"":p[4](n).toFixed(p[6])};
+  b.oninput=()=>{const n=parseFloat(b.value);a.value=isNaN(n)?"":p[5](n).toFixed(p[7])}});
+
+const ck=document.createElement("section");ck.id="checklist";
+ck.innerHTML=head(T.length+1,"Coche au fil du vol, tes cases sont mémorisées.")+CK.map((g,i)=>`<div class="ck"><h3>${g[0]}<span></span></h3>${g[1].map((x,j)=>`<label><input type="checkbox" data-c="${i}.${j}" ${S["ck"+i+"."+j]?"checked":""}><i>${x}</i></label>`).join("")}</div>`).join("")+`<button class="reset">Tout décocher</button>`;
+main.append(ck);
+const cnt=()=>ck.querySelectorAll(".ck").forEach(g=>{const c=g.querySelectorAll("input");g.querySelector("h3 span").textContent=[...c].filter(x=>x.checked).length+" / "+c.length});
+ck.addEventListener("change",e=>{S["ck"+e.target.dataset.c]=e.target.checked;save();cnt()});
+$(".reset").onclick=()=>{ck.querySelectorAll("input").forEach(x=>{x.checked=false;delete S["ck"+x.dataset.c]});save();cnt()};cnt();
+
+ids.forEach((id,i)=>{const b=document.createElement("button");b.role="tab";b.textContent=names[i];b.dataset.t=id;b.onclick=()=>show(id);nav.append(b)});
+function show(id,fromHash){if(!ids.includes(id))id=ids[0];
+  nav.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===id));
+  main.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===id));
+  if(!fromHash){try{history.replaceState(null,"","#"+id)}catch(e){}}}
+addEventListener("hashchange",()=>show(location.hash.slice(1),true));
+show(location.hash.slice(1),true);
+
+const p2=n=>String(n).padStart(2,"0");
+const tick=()=>{const d=new Date();$("#utc").textContent=p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())+":"+p2(d.getUTCSeconds());$("#loc").textContent=p2(d.getHours())+":"+p2(d.getMinutes())};
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
